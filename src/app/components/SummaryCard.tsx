@@ -1,10 +1,12 @@
 import type { RepoSummary } from "@/hooks/useRepoChat";
 import { cn } from "@/lib/utils";
+import { ArchitectureDiagram } from "./ArchitectureDiagram";
 
 const LEVELS = ["low", "medium", "high"];
 
 export function SummaryCard({ data }: { data: RepoSummary }) {
   const level = LEVELS.indexOf(data.complexity?.toLowerCase() ?? "");
+  const parts = data.architecture?.parts ?? [];
 
   return (
     <section className="overflow-hidden rounded-2xl border border-line bg-surface">
@@ -25,17 +27,16 @@ export function SummaryCard({ data }: { data: RepoSummary }) {
         </ul>
       </div>
 
-      <div className="grid border-t border-line md:grid-cols-2">
-        <div className="p-6 md:p-8">
-          <h3 className="text-sm text-dim">Architecture</h3>
-          <p className="mt-1 text-lg font-semibold">
-            {data.architecture?.style}
-          </p>
-          <p className="mt-2 text-sm leading-relaxed text-dim">
-            {data.architecture?.explanation}
-          </p>
+      <div className="border-t border-line p-6 md:p-8">
+        <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
+          <div>
+            <h3 className="text-sm text-dim">Architecture</h3>
+            <p className="mt-1 text-lg font-semibold">
+              {data.architecture?.style}
+            </p>
+          </div>
           {level >= 0 && (
-            <div className="mt-6 flex items-center gap-3 text-sm">
+            <div className="flex items-center gap-3 text-sm">
               <span className="text-dim">Complexity</span>
               <span className="flex gap-1" aria-hidden>
                 {LEVELS.map((name, i) => (
@@ -52,17 +53,26 @@ export function SummaryCard({ data }: { data: RepoSummary }) {
             </div>
           )}
         </div>
-        {Boolean(data.keyFeatures?.length) && (
-          <div className="border-t border-line p-6 md:border-t-0 md:border-l md:p-8">
-            <h3 className="text-sm text-dim">Key features</h3>
-            <ul className="mt-2 list-disc space-y-2 pl-4 leading-relaxed marker:text-mint">
-              {data.keyFeatures?.map((feature) => (
-                <li key={feature}>{feature}</li>
-              ))}
-            </ul>
+        <p className="mt-3 leading-relaxed text-dim">
+          {data.architecture?.explanation}
+        </p>
+        {parts.length > 1 && (
+          <div className="mt-6">
+            <ArchitectureDiagram parts={parts} />
           </div>
         )}
       </div>
+
+      {Boolean(data.keyFeatures?.length) && (
+        <div className="border-t border-line p-6 md:p-8">
+          <h3 className="text-sm text-dim">Key features</h3>
+          <ul className="mt-3 grid list-disc gap-x-10 gap-y-2 pl-4 leading-relaxed marker:text-mint md:grid-cols-2">
+            {data.keyFeatures?.map((feature) => (
+              <li key={feature}>{feature}</li>
+            ))}
+          </ul>
+        </div>
+      )}
     </section>
   );
 }

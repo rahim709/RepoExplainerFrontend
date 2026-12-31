@@ -165,10 +165,9 @@ export function ChatSidebar({
         <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-mint/15 text-sm font-semibold text-mint">
           {user.userName.slice(0, 1).toUpperCase()}
         </div>
-        <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-medium">{user.userName}</p>
-          <p className="truncate text-xs text-dim">{user.email}</p>
-        </div>
+        <p className="min-w-0 flex-1 truncate text-sm font-medium">
+          {user.userName}
+        </p>
         <button
           onClick={logout}
           aria-label="Sign out"

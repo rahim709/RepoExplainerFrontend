@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { ArrowUp, FileCode2, Square } from "lucide-react";
+import { ArrowUp, Square } from "lucide-react";
 import type {
   ChatMessage,
   FailedQuestion,
@@ -10,9 +10,11 @@ import type {
 } from "@/hooks/useRepoChat";
 import { cn } from "@/lib/utils";
 import { CopyButton, Markdown } from "./Markdown";
+import { FileIcon } from "./FileIcon";
 import { SummaryCard } from "./SummaryCard";
 import { Problem, Working } from "./Waiting";
 
+/** For repositories analyzed before the AI suggested its own questions. */
 const SUGGESTIONS = [
   "Where should I start reading?",
   "Explain the architecture step by step",
@@ -85,7 +87,7 @@ function Answer({
             title={`Open ${path} on GitHub`}
             className="flex max-w-full items-center gap-1.5 rounded-lg border border-line px-2.5 py-1 font-mono text-xs text-dim transition-colors hover:border-mint/50 hover:text-mint"
           >
-            <FileCode2 size={13} className="shrink-0" />
+            <FileIcon path={path} />
             <span className="truncate">{path}</span>
           </a>
         ))}
@@ -125,6 +127,8 @@ export function ChatThread({
         pending.answer,
       ]
     : project.chatHistory;
+  const ownQuestions = project.chatHistory[0]?.uiData?.questions;
+  const suggestions = ownQuestions?.length ? ownQuestions : SUGGESTIONS;
   const lastIndex = messages.length - 1;
   const questionCount =
     messages.filter((m) => m.role === "user").length + (failed ? 1 : 0);
@@ -153,7 +157,10 @@ export function ChatThread({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div ref={scrollRef} className="relative flex-1 overflow-y-auto">
+      <div
+        ref={scrollRef}
+        className="scroll-centered relative flex-1 overflow-y-auto"
+      >
         <div className="mx-auto max-w-3xl space-y-8 px-4 py-8 md:px-8">
           {messages.map((message, index) =>
             message.role === "user" ? (
@@ -198,7 +205,7 @@ export function ChatThread({
 
           {messages.length <= 1 && !failed && (
             <div className="flex flex-wrap gap-2">
-              {SUGGESTIONS.map((text) => (
+              {suggestions.map((text) => (
                 <button
                   key={text}
                   onClick={() => send(text)}
@@ -212,56 +219,58 @@ export function ChatThread({
         </div>
       </div>
 
-      <form
-        onSubmit={(event) => {
-          event.preventDefault();
-          send(draft);
-        }}
-        className="mx-auto w-full max-w-3xl px-4 pb-5 md:px-8"
-      >
-        <div className="flex items-end gap-2 rounded-2xl border border-line bg-surface p-2 transition-colors focus-within:border-mint/60">
-          <textarea
-            ref={inputRef}
-            rows={1}
-            value={draft}
-            maxLength={4000}
-            onChange={(event) => onDraftChange(event.target.value)}
-            onKeyDown={(event) => {
-              if (
-                event.key === "Enter" &&
-                !event.shiftKey &&
-                !event.nativeEvent.isComposing
-              ) {
-                event.preventDefault();
-                send(draft);
-              }
-            }}
-            aria-label={`Ask about ${project.repoName}`}
-            placeholder={`Ask about ${project.repoName}`}
-            className="max-h-50 flex-1 resize-none bg-transparent px-3 py-2 leading-6 outline-none placeholder:text-dim/70"
-          />
-          {pending ? (
-            <button
-              type="button"
-              onClick={onStop}
-              aria-label="Stop"
-              title="Stop"
-              className="flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-line bg-raised transition-colors hover:border-coral/60 hover:text-coral"
-            >
-              <Square size={14} fill="currentColor" />
-            </button>
-          ) : (
-            <button
-              type="submit"
-              aria-label="Send"
-              disabled={!draft.trim()}
-              className="flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-xl bg-mint text-ink transition-colors hover:bg-fog disabled:cursor-not-allowed disabled:bg-raised disabled:text-dim"
-            >
-              <ArrowUp size={18} />
-            </button>
-          )}
-        </div>
-      </form>
+      <div className="scroll-centered shrink-0 overflow-hidden">
+        <form
+          onSubmit={(event) => {
+            event.preventDefault();
+            send(draft);
+          }}
+          className="mx-auto w-full max-w-3xl px-4 pb-5 md:px-8"
+        >
+          <div className="flex items-end gap-2 rounded-2xl border border-line bg-surface p-2 transition-colors focus-within:border-mint/60">
+            <textarea
+              ref={inputRef}
+              rows={1}
+              value={draft}
+              maxLength={4000}
+              onChange={(event) => onDraftChange(event.target.value)}
+              onKeyDown={(event) => {
+                if (
+                  event.key === "Enter" &&
+                  !event.shiftKey &&
+                  !event.nativeEvent.isComposing
+                ) {
+                  event.preventDefault();
+                  send(draft);
+                }
+              }}
+              aria-label={`Ask about ${project.repoName}`}
+              placeholder={`Ask about ${project.repoName}`}
+              className="max-h-50 flex-1 resize-none bg-transparent px-3 py-2 leading-6 outline-none placeholder:text-dim/70"
+            />
+            {pending ? (
+              <button
+                type="button"
+                onClick={onStop}
+                aria-label="Stop"
+                title="Stop"
+                className="flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-line bg-raised transition-colors hover:border-coral/60 hover:text-coral"
+              >
+                <Square size={14} fill="currentColor" />
+              </button>
+            ) : (
+              <button
+                type="submit"
+                aria-label="Send"
+                disabled={!draft.trim()}
+                className="flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-xl bg-mint text-ink transition-colors hover:bg-fog disabled:cursor-not-allowed disabled:bg-raised disabled:text-dim"
+              >
+                <ArrowUp size={18} />
+              </button>
+            )}
+          </div>
+        </form>
+      </div>
     </div>
   );
 }

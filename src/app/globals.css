@@ -186,6 +186,16 @@ html {
   scrollbar-color: var(--color-line) transparent;
 }
 
+* {
+  scrollbar-width: thin;
+}
+
+/* The scrollbar's room is kept on both sides, so the chat and the question box
+   share one centre line. */
+.scroll-centered {
+  scrollbar-gutter: stable both-edges;
+}
+
 ::selection {
   background: rgb(127 255 195 / 0.25);
 }

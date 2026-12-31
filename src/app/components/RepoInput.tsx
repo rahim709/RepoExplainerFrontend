@@ -6,6 +6,7 @@ import { toast } from "sonner";
 
 const EXAMPLES = [
   "expressjs/express",
+  "rahim709/RepoExplainerFrontend",
   "ArpitKrSingh7/HumanActivityRecognition",
 ];
 

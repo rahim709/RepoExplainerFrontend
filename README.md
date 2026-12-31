@@ -22,8 +22,8 @@ This project demonstrates a robust integration of the **Tambo UI SDK** (`@tambo-
 
     When the AI detects a need to show a graph or a data card, it doesn't just output text; it renders these interactive React components directly in the chat stream.
 
-3.  **Message Threading**
-    The application utilizes `MessageThreadFull` (located in `src/components/tambo/message-thread-full.tsx`) to handle complex message history, loading states, and generative content streaming seamlessly.
+3.  **Chat workspace**
+    The live chat (`src/app/chat` and `src/app/components`) talks to the RepoExplainer backend through `src/hooks/useRepoChat.ts`.
 
 ### Directory Structure for AI
 
@@ -51,17 +51,14 @@ The `src/components/tambo/` directory is structured to house all AI-related UI e
     npm install
     ```
 
-3.  **Environment Setup**
-    Copy the example environment file:
+3.  **Choose the backend**
+
+    The browser calls `/api` on this site, and `next.config.ts` forwards it to
+    the backend. That keeps the session cookie first-party. By default it uses
+    the deployed backend. To use a local one:
 
     ```bash
-    cp example.env.local .env.local
-    ```
-
-    Add your Tambo API Key to `.env.local`:
-
-    ```env
-    NEXT_PUBLIC_TAMBO_API_KEY=your_key_here
+    cp example.env.local .env.local   # BACKEND_URL=http://localhost:3001
     ```
 
 4.  **Run the development server**
@@ -71,6 +68,8 @@ The `src/components/tambo/` directory is structured to house all AI-related UI e
     ```
 
     Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+
+    `BACKEND_URL` is read when the app is built, so rebuild after changing it.
 
 ## 🤝 Contributing
 

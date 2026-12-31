@@ -1,5 +1,6 @@
-import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import type { Metadata, Viewport } from "next";
+import { Bricolage_Grotesque, Geist, Geist_Mono } from "next/font/google";
+import { Toaster } from "sonner";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -12,14 +13,19 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
-// --- ADD THIS SECTION ---
+const bricolage = Bricolage_Grotesque({
+  variable: "--font-bricolage",
+  subsets: ["latin"],
+});
+
 export const metadata: Metadata = {
-  title: "RepoExplainer | Chat with your Codebase",
-  description: "An AI-powered architect that explains your GitHub repositories, analyzes code structure, and answers technical questions instantly.",
-  icons: {
-    icon: "/favicon.ico", 
-  },
+  title: "RepoExplainer: ask any GitHub repository a question",
+  description:
+    "Paste a GitHub link, get a clear summary, and ask questions answered from the source code.",
+  icons: { icon: "/Octo-Icon.svg" },
 };
+
+export const viewport: Viewport = { themeColor: "#0a100f" };
 
 export default function RootLayout({
   children,
@@ -29,9 +35,10 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased`}
+        className={`${geistSans.variable} ${geistMono.variable} ${bricolage.variable} antialiased`}
       >
         {children}
+        <Toaster position="top-center" richColors theme="dark" />
       </body>
     </html>
   );

@@ -2,7 +2,23 @@
 
 @custom-variant dark (&:is(.dark *));
 
+@theme {
+  /* RepoExplainer palette, built around the mint of the logo */
+  --color-ink: #0a100f;
+  --color-surface: #101817;
+  --color-raised: #182321;
+  --color-line: #263532;
+  --color-fog: #e4eeea;
+  --color-dim: #93a69f;
+  --color-mint: #7fffc3;
+  --color-coral: #ff8f7a;
+}
+
 @theme inline {
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+  --font-display: var(--font-bricolage);
+
   /* Tailwind CSS Variables customized with tambo colors */
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -111,8 +127,7 @@
     @apply border-border outline-ring/50;
   }
   body {
-    @apply bg-background text-foreground;
-    font-family: Arial, Helvetica, sans-serif;
+    @apply bg-ink text-fog font-sans;
   }
 }
 
@@ -163,4 +178,134 @@ Animated gradient for thinking text, creates a shimmering effect that moves acro
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   animation: thinking-gradient 2s linear infinite;
+}
+
+/* --- RepoExplainer --- */
+html {
+  color-scheme: dark;
+  scrollbar-color: var(--color-line) transparent;
+}
+
+::selection {
+  background: rgb(127 255 195 / 0.25);
+}
+
+/* In the base layer, so that fields with their own focus style can opt out. */
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--color-mint);
+    outline-offset: 2px;
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+.animate-rise {
+  animation: rise 0.35s ease-out both;
+}
+
+@keyframes sweep {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(350%);
+  }
+}
+
+.animate-sweep {
+  animation: sweep 1.4s ease-in-out infinite;
+}
+
+@keyframes shimmer {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
+}
+
+/* Placeholder for content that is on its way */
+.skeleton {
+  border-radius: 0.5rem;
+  background: linear-gradient(
+    90deg,
+    var(--color-raised) 35%,
+    var(--color-line) 50%,
+    var(--color-raised) 65%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 1.8s linear infinite;
+}
+
+@keyframes blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+/* Caret after the last word while the AI is writing */
+.is-writing > div > :last-child:not(div, ul, ol)::after,
+.is-writing > div > :is(ul, ol):last-child > li:last-child::after {
+  content: "";
+  display: inline-block;
+  width: 0.5em;
+  height: 1.05em;
+  margin-left: 0.2em;
+  vertical-align: text-bottom;
+  border-radius: 2px;
+  background: var(--color-mint);
+  animation: blink 1s steps(2) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Code colours (highlight.js classes) */
+.hljs-comment,
+.hljs-quote {
+  color: #7d918a;
+  font-style: italic;
+}
+.hljs-keyword,
+.hljs-selector-tag,
+.hljs-built_in {
+  color: #ff8f7a;
+}
+.hljs-string,
+.hljs-regexp,
+.hljs-addition {
+  color: #7fffc3;
+}
+.hljs-number,
+.hljs-literal,
+.hljs-variable,
+.hljs-template-variable {
+  color: #ffd27a;
+}
+.hljs-title,
+.hljs-section,
+.hljs-name,
+.hljs-type {
+  color: #8fd3ff;
+}
+.hljs-attr,
+.hljs-attribute,
+.hljs-property,
+.hljs-meta {
+  color: #b9d7cc;
 }

@@ -1,207 +1,241 @@
 "use client";
 
-import { MessageThreadFull } from "@/components/tambo/message-thread-full";
+import { Suspense, useEffect, useRef, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Download, FolderTree, Menu } from "lucide-react";
 import { ChatSidebar } from "@/app/components/ChatSidebar";
-import { useState, useEffect, Suspense } from "react";
-import { Menu, PanelLeftClose, PanelLeftOpen, Loader2, X } from "lucide-react";
-import { useSearchParams, useRouter } from "next/navigation";
+import { ChatThread } from "@/app/components/ChatThread";
+import { FileTree } from "@/app/components/FileTree";
+import { RepoInput } from "@/app/components/RepoInput";
+import { AnalysisProgress, WorkspaceSkeleton } from "@/app/components/Waiting";
 import { useRepoChat } from "@/hooks/useRepoChat";
-import api from "@/lib/axios";
-import { Toaster } from "sonner";
+import { useSession, type User } from "@/lib/session";
+import { downloadChat } from "@/lib/downloadChat";
 import { cn } from "@/lib/utils";
 
-function ChatContent() {
-  const [isSidebarOpen, setIsSidebarOpen] = useState(true);
-  const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false); // Mobile Sidebar State
+const Centered = ({ children }: { children: React.ReactNode }) => (
+  <div className="flex min-h-dvh flex-col items-center justify-center gap-4 p-6 text-center">
+    {children}
+  </div>
+);
+
+function Backdrop({ show, onClick }: { show: boolean; onClick: () => void }) {
+  if (!show) return null;
+  return (
+    <div
+      onClick={onClick}
+      className="fixed inset-0 z-30 bg-black/60 lg:hidden"
+    />
+  );
+}
+
+function Workspace({ user }: { user: User }) {
   const searchParams = useSearchParams();
-  const router = useRouter();
-
   const {
-    messages,
-    isLoading,
-    history,
-    currentProjectId,
+    projects,
+    isLoadingProjects,
+    project,
+    files,
+    pending,
+    failed,
+    busyIds,
+    analysis,
     analyzeRepo,
-    sendChatMessage,
-    selectChat,
-    handleNewChat,
+    cancelAnalysis,
+    sendMessage,
+    stopAnswer,
+    dismissFailed,
+    deleteProject,
+    openProject,
   } = useRepoChat();
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [isFilesOpen, setIsFilesOpen] = useState(
+    () => window.innerWidth >= 1280, // only rendered in the browser
+  );
+  const [drafts, setDrafts] = useState<Record<string, string>>({});
+  const hasStarted = useRef(false);
 
-  const [isCheckingAuth, setIsCheckingAuth] = useState(true);
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
-
-  // 1. Check Auth
+  // A link carried over from the landing page or ?repo= is analyzed only once.
   useEffect(() => {
-    const checkAuth = async () => {
-      try {
-        await api.get("/api/user/check-auth");
-        setIsAuthenticated(true);
-      } catch (error) {
-        router.replace("/auth/login");
-      } finally {
-        setIsCheckingAuth(false);
-      }
-    };
-    checkAuth();
-  }, [router]);
+    if (hasStarted.current) return;
+    hasStarted.current = true;
+    const url =
+      localStorage.getItem("pendingRepoUrl") ?? searchParams.get("repo");
+    localStorage.removeItem("pendingRepoUrl");
+    if (url) void analyzeRepo(url);
+  }, [analyzeRepo, searchParams]);
 
-  // 2. Handle Auto-Analysis (Pending URL or Query Param)
-  useEffect(() => {
-    if (isAuthenticated && !currentProjectId && !isLoading) {
-      const pendingUrl = localStorage.getItem("pendingRepoUrl");
-      if (pendingUrl) {
-        analyzeRepo(pendingUrl);
-        localStorage.removeItem("pendingRepoUrl");
-        return;
-      }
-      const repoParam = searchParams.get("repo");
-      if (repoParam) {
-        analyzeRepo(decodeURIComponent(repoParam));
-      }
-    }
-  }, [isAuthenticated, currentProjectId, isLoading, searchParams, analyzeRepo]);
+  const setDraft = (id: string, draft: string) =>
+    setDrafts((current) => ({ ...current, [id]: draft }));
 
-  // Mobile Handlers
-  const handleMobileSelectChat = (id: string) => {
-    selectChat(id);
-    setIsMobileSidebarOpen(false);
-  };
-
-  const handleMobileNewChat = () => {
-    handleNewChat();
-    setIsMobileSidebarOpen(false);
-  };
-
-  if (isCheckingAuth) {
-    return (
-      <div className="h-screen w-full flex items-center justify-center bg-[#0d1117] text-white gap-3">
-        <Loader2 className="w-6 h-6 animate-spin text-blue-500" />
-        <p className="text-sm text-gray-400">Verifying session...</p>
-      </div>
-    );
-  }
-
-  if (!isAuthenticated) return null;
+  // Light up the files being read now, or those behind the latest answer.
+  const activeFiles = pending
+    ? (pending.answer.filesUsed ?? pending.reading ?? [])
+    : (project?.chatHistory.findLast((m) => m.role === "model")?.filesUsed ??
+      []);
 
   return (
-    <div className="flex h-[calc(100vh)] w-full bg-[#0d1117] overflow-hidden relative">
-      <Toaster position="top-center" richColors theme="dark" />
-
-      {/* --- MOBILE SIDEBAR OVERLAY --- */}
-      {/* 1. Backdrop */}
+    <div className="flex h-dvh overflow-hidden">
+      <Backdrop show={isMenuOpen} onClick={() => setIsMenuOpen(false)} />
       <div
         className={cn(
-          "fixed inset-0 bg-black/60 z-40 transition-opacity duration-300 md:hidden",
-          isMobileSidebarOpen
-            ? "opacity-100 pointer-events-auto"
-            : "opacity-0 pointer-events-none",
-        )}
-        onClick={() => setIsMobileSidebarOpen(false)}
-      />
-
-      {/* 2. Slide-out Drawer */}
-      <div
-        className={cn(
-          "fixed top-0 left-0 h-full w-[280px] bg-[#010409] z-50 transform transition-transform duration-300 ease-in-out md:hidden border-r border-[#30363d] flex flex-col",
-          isMobileSidebarOpen ? "translate-x-0" : "-translate-x-full",
+          "fixed inset-y-0 left-0 z-40 transition-[translate,visibility] duration-200 lg:visible lg:static lg:translate-x-0",
+          !isMenuOpen && "invisible -translate-x-full",
         )}
       >
-        {/* Close Button inside Drawer */}
-        <div className="absolute top-3 right-3 z-50">
-          <button
-            onClick={() => setIsMobileSidebarOpen(false)}
-            className="p-2 text-gray-400 hover:text-white bg-[#161b22] rounded-md border border-[#30363d]"
-          >
-            <X size={18} />
-          </button>
-        </div>
-
-        {/* Render Sidebar inside Drawer */}
         <ChatSidebar
-          className="w-full h-full pt-12" // Padding for close button
-          history={history.map((h) => ({
-            id: h._id as any,
-            title: `${h.owner}/${h.repoName}`,
-            date: h.updatedAt
-              ? new Date(h.updatedAt).toLocaleDateString()
-              : "Recent",
-            messages: [],
-          }))}
-          activeChatId={currentProjectId as any}
-          //onDeleteChat={() => {}}
-          onNewChat={handleMobileNewChat}
-          onSelectChat={(id) => handleMobileSelectChat(id.toString())}
+          user={user}
+          projects={projects}
+          isLoading={isLoadingProjects}
+          activeId={project?._id}
+          busyIds={busyIds}
+          analysis={analysis}
+          onNew={() => {
+            openProject(null);
+            setIsMenuOpen(false);
+          }}
+          onOpen={(id) => {
+            openProject(id);
+            setIsMenuOpen(false);
+          }}
+          onDelete={deleteProject}
         />
       </div>
 
-      {/* --- DESKTOP SIDEBAR --- */}
-      <div
-        className={`${isSidebarOpen ? "w-[260px]" : "w-0 -translate-x-full opacity-0"} transition-all duration-300 ease-in-out border-r border-[#30363d] flex-shrink-0 hidden md:block relative`}
-      >
-        <ChatSidebar
-          className="w-[260px]"
-          history={history.map((h) => ({
-            id: h._id as any,
-            title: `${h.owner}/${h.repoName}`,
-            date: h.updatedAt
-              ? new Date(h.updatedAt).toLocaleDateString()
-              : "Recent",
-            messages: [],
-          }))}
-          activeChatId={currentProjectId as any}
-          //onDeleteChat={() => {}}
-          onNewChat={handleNewChat}
-          onSelectChat={(id) => selectChat(id.toString())}
-        />
-      </div>
-
-      {/* --- MAIN CHAT AREA --- */}
-      <div className="flex-1 flex flex-col min-w-0 relative h-full bg-[#0d1117]">
-        {/* Mobile Menu Trigger */}
-        <div className="absolute top-4 left-4 z-20 md:hidden">
+      <main className="flex min-w-0 flex-1 flex-col">
+        <header
+          className={cn(
+            "flex h-16 shrink-0 items-center gap-3 border-b border-line px-4 md:px-6",
+            !project && "lg:hidden",
+          )}
+        >
           <button
-            onClick={() => setIsMobileSidebarOpen(true)}
-            className="p-2 bg-[#161b22] border border-[#30363d] rounded-md text-[#c9d1d9] shadow-md active:scale-95 transition-transform"
+            onClick={() => setIsMenuOpen(true)}
+            aria-label="Open menu"
+            className="cursor-pointer rounded-lg p-2 text-dim hover:bg-raised hover:text-fog lg:hidden"
           >
             <Menu size={20} />
           </button>
-        </div>
-
-        {/* Desktop Collapse Trigger */}
-        <button
-          onClick={() => setIsSidebarOpen(!isSidebarOpen)}
-          className="hidden md:flex absolute top-4 left-4 z-20 p-2 text-[#8b949e] hover:text-white bg-transparent hover:bg-[#1f242c] rounded-md transition-all"
-          title={isSidebarOpen ? "Close Sidebar" : "Open Sidebar"}
-        >
-          {isSidebarOpen ? (
-            <PanelLeftClose size={20} />
-          ) : (
-            <PanelLeftOpen size={20} />
+          {project && (
+            <>
+              <a
+                href={`https://github.com/${project.owner}/${project.repoName}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="min-w-0 truncate font-mono text-sm hover:text-mint"
+              >
+                <span className="text-dim">{project.owner}/</span>
+                {project.repoName}
+              </a>
+              <button
+                onClick={() => downloadChat(project)}
+                aria-label="Download this chat"
+                title="Download this chat"
+                className="ml-auto shrink-0 cursor-pointer rounded-lg border border-line p-2 transition-colors hover:border-mint/50"
+              >
+                <Download size={15} />
+              </button>
+              <button
+                onClick={() => setIsFilesOpen((isOpen) => !isOpen)}
+                aria-expanded={isFilesOpen}
+                className="flex shrink-0 cursor-pointer items-center gap-2 rounded-lg border border-line px-3 py-1.5 text-sm transition-colors hover:border-mint/50"
+              >
+                <FolderTree size={15} /> Files
+              </button>
+            </>
           )}
-        </button>
+        </header>
 
-        <MessageThreadFull
-          messages={messages}
-          isLoading={isLoading}
-          onChatStart={analyzeRepo}
-          onSendMessage={sendChatMessage}
-          className="h-full"
-        />
-      </div>
+        {project ? (
+          <ChatThread
+            key={project._id}
+            project={project}
+            pending={pending}
+            failed={failed}
+            draft={drafts[project._id] ?? ""}
+            onDraftChange={(draft) => setDraft(project._id, draft)}
+            onSend={(question) => void sendMessage(project._id, question)}
+            onStop={() => stopAnswer(project._id)}
+            onDismissFailed={() => dismissFailed(project._id)}
+          />
+        ) : (
+          <div className="flex-1 overflow-y-auto">
+            <div className="flex min-h-full flex-col items-center justify-center px-4 py-10">
+              {analysis ? (
+                <AnalysisProgress
+                  key={`${analysis.url}${analysis.error ?? ""}`}
+                  analysis={analysis}
+                  onRetry={() => void analyzeRepo(analysis.url)}
+                  onCancel={cancelAnalysis}
+                />
+              ) : (
+                <div className="animate-rise w-full max-w-xl">
+                  <h1 className="font-display text-4xl font-bold tracking-tight text-balance md:text-5xl">
+                    Which repository should we explore?
+                  </h1>
+                  <p className="mt-4 mb-8 text-lg text-dim">
+                    Paste the link of any public GitHub repository.
+                  </p>
+                  <RepoInput onSubmit={analyzeRepo} />
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+      </main>
+
+      {project && isFilesOpen && (
+        <>
+          <Backdrop show onClick={() => setIsFilesOpen(false)} />
+          <div className="fixed inset-y-0 right-0 z-40 lg:static">
+            <FileTree
+              key={project._id}
+              files={files}
+              active={activeFiles}
+              onClose={() => setIsFilesOpen(false)}
+              onPick={(path) => {
+                setDraft(project._id, `What does \`${path}\` do?`);
+                if (window.innerWidth < 1024) setIsFilesOpen(false);
+              }}
+            />
+          </div>
+        </>
+      )}
     </div>
   );
 }
 
+function ChatPageContent() {
+  const router = useRouter();
+  const session = useSession();
+
+  useEffect(() => {
+    if (session.status !== "guest") return;
+    // Someone who came with a link is most likely new here.
+    const isNew = localStorage.getItem("pendingRepoUrl");
+    router.replace(isNew ? "/auth/register" : "/auth/login");
+  }, [session.status, router]);
+
+  if (session.status === "user") return <Workspace user={session.user} />;
+  if (session.status === "offline")
+    return (
+      <Centered>
+        <p className="text-lg">The server isn&apos;t responding.</p>
+        <button
+          onClick={() => window.location.reload()}
+          className="cursor-pointer rounded-xl bg-mint px-5 py-2.5 font-semibold text-ink hover:bg-fog"
+        >
+          Try again
+        </button>
+      </Centered>
+    );
+  return <WorkspaceSkeleton />;
+}
+
 export default function ChatPage() {
   return (
-    <Suspense
-      fallback={
-        <div className="flex h-screen items-center justify-center bg-[#0d1117] text-[#8b949e]">
-          Loading chat...
-        </div>
-      }
-    >
-      <ChatContent />
+    <Suspense fallback={<WorkspaceSkeleton />}>
+      <ChatPageContent />
     </Suspense>
   );
 }

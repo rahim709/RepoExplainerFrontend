@@ -2,70 +2,46 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useSession } from "@/lib/session";
 
 export const Navbar = () => {
-  const [isLoggedIn, setIsLoggedIn] = useState(false);
-
-  useEffect(() => {
-    // Check if user is logged in via cookie existence by hitting an API or checking a flag
-    // (Simpler check for UI state)
-    const checkAuth = async () => {
-       // Optional: Add logic here if you want real server-side validation
-       // For now, we rely on the state from previous interactions or simplistic logic
-       // Since your auth uses httpOnly cookies, we can't read 'token' from localStorage directly usually
-       // But assuming your previous logic:
-       const token = localStorage.getItem("token"); // Only works if you set this on login manually
-       // setIsLoggedIn(!!token);
-    };
-    checkAuth();
-  }, []);
+  const { status } = useSession();
 
   return (
-    <header className="sticky top-0 z-50 w-full px-4 py-3 md:p-4 border-b border-[#30363d] bg-[#161b22]/80 backdrop-blur-md">
-      <div className="max-w-7xl mx-auto flex items-center justify-between">
-        
-        {/* LOGO */}
-        <Link href="/" className="flex items-center gap-2 md:gap-3 hover:opacity-80 transition-opacity">
-          <Image 
-            src="/Octo-Icon.svg" 
-            alt="RepoExplainer Logo" 
-            width={28} 
-            height={28} 
-            className="w-7 h-7 md:w-8 md:h-8"
-          />
-          <span className="text-lg md:text-xl font-bold tracking-tight text-white">
+    <header className="sticky top-0 z-50 border-b border-line bg-ink/85 backdrop-blur-md">
+      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 md:px-8">
+        <Link href="/" className="flex items-center gap-2.5">
+          <Image src="/Octo-Icon.svg" alt="" width={32} height={32} />
+          <span className="font-display text-lg font-bold tracking-tight">
             RepoExplainer
           </span>
         </Link>
-        
-        {/* ACTION BUTTONS */}
-        <div className="flex items-center gap-2 md:gap-3">
-          {isLoggedIn ? (
-            <Link 
-              href="/chat" 
-              className="px-3 py-1.5 md:px-4 md:py-1.5 rounded-md border border-[#238636] bg-[#238636] text-xs md:text-sm font-bold text-white hover:bg-[#2ea043] transition-all shadow-sm whitespace-nowrap"
+
+        <nav className="flex items-center gap-1 text-sm font-medium sm:gap-2">
+          {status === "user" ? (
+            <Link
+              href="/chat"
+              className="rounded-lg bg-mint px-4 py-2 text-ink transition-colors hover:bg-fog"
             >
-              Dashboard
+              Open workspace
             </Link>
           ) : (
             <>
-              <Link 
-                href="/auth/login" 
-                className="px-2 py-1.5 md:px-4 text-xs md:text-sm font-medium text-[#c9d1d9] hover:text-white transition-colors whitespace-nowrap"
+              <Link
+                href="/auth/login"
+                className="rounded-lg px-3 py-2 text-dim transition-colors hover:text-fog"
               >
                 Sign in
               </Link>
-
-              <Link 
-                href="/auth/register" 
-                className="px-3 py-1.5 md:px-4 rounded-md border border-[#30363d] bg-[#21262d] text-xs md:text-sm font-medium text-white hover:bg-[#30363d] hover:border-[#8b949e] transition-all whitespace-nowrap"
+              <Link
+                href="/auth/register"
+                className="rounded-lg border border-line bg-raised px-3 py-2 transition-colors hover:border-mint/50"
               >
-                Sign Up
+                Sign up
               </Link>
             </>
           )}
-        </div>
+        </nav>
       </div>
     </header>
   );

@@ -4,13 +4,26 @@ import { toast } from "sonner";
 import api, { errorMessage, isUnauthorized } from "@/lib/axios";
 import { postLive, type LiveEvent } from "@/lib/live";
 
+export interface ArchitecturePart {
+  name: string;
+  role: string;
+  /** Names of the parts it calls or depends on. */
+  uses: string[];
+}
+
 export interface RepoSummary {
   projectName: string;
   summary: string;
   techStack?: string[];
   keyFeatures?: string[];
-  architecture?: { style?: string; explanation?: string };
+  architecture?: {
+    style?: string;
+    explanation?: string;
+    /** Missing in summaries made before the diagram existed. */
+    parts?: ArchitecturePart[];
+  };
   complexity?: string;
+  questions?: string[];
 }
 
 export interface ChatMessage {

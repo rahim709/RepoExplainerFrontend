@@ -13,6 +13,12 @@ export const chatToMarkdown = ({ owner, repoName, chatHistory }: Project) => {
         uiData.summary,
         `**Tech stack:** ${uiData.techStack?.join(", ") ?? ""}`,
         `**Architecture:** ${uiData.architecture?.style ?? ""}. ${uiData.architecture?.explanation ?? ""}`,
+        list(
+          uiData.architecture?.parts?.map(
+            ({ name, role, uses }) =>
+              `**${name}:** ${role}${uses.length ? ` (uses ${uses.join(", ")})` : ""}`,
+          ),
+        ),
         `**Key features:**\n\n${list(uiData.keyFeatures)}`,
       );
     else {
@@ -21,7 +27,7 @@ export const chatToMarkdown = ({ owner, repoName, chatHistory }: Project) => {
         parts.push(`Files read:\n\n${list(filesUsed.map((f) => `\`${f}\``))}`);
     }
   }
-  return `${parts.join("\n\n")}\n`;
+  return `${parts.filter(Boolean).join("\n\n")}\n`;
 };
 
 export const downloadChat = (project: Project) => {

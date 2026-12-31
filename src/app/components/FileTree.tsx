@@ -1,8 +1,9 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { ChevronRight, FileCode2, X } from "lucide-react";
+import { ChevronRight, X } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { FileIcon } from "./FileIcon";
 
 interface Folder {
   folders: Map<string, Folder>;
@@ -74,7 +75,7 @@ export function FileTree({ files, active, onPick, onClose }: FileTreeProps) {
           : "text-dim hover:bg-raised hover:text-fog",
       )}
     >
-      <FileCode2 size={13} className="shrink-0" />
+      <FileIcon path={path} />
       <span className="truncate">{label}</span>
     </button>
   );
